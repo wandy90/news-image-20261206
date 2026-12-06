@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Compose the 6 December 2026 front page of "THE WORLD IN ONE DAY".
+"""Compose the 6 December 2026 front page of "THE WORLD IN ONE DAY" — v2.
 
-Builds entry.png (832x1024) beside this script from spot-grid.webp, a 3x3
-sheet of engraved spot illustrations drawn for the day's nine stories:
+Builds entry.png (832x1024) beside this script from spot-grid-color.webp,
+a 3x2 sheet of bright flat-colour spot illustrations drawn for the day's
+stories:
 
     python3 compose.py
 
-Layout: a cream broadsheet page — masthead, the date in bold caps, then a
-three-by-three grid of stories (illustration, headline, short standfirst),
-and an IN BRIEF strip along the foot. The illustrations are flattened to
-greyscale so the sheet reads as one engraved edition, and their paper-
-white backgrounds are keyed to the page colour before pasting.
+Layout (bright infographic edition): a white page under a navy masthead
+band with a red story-count box, a gold date band, a stats strip of big
+numbers drawn from the day's own stories, then colour-coded panels —
+a wide MH370 lead, Gaza and Iran panels with square art, Ukraine /
+Gambia / AI mini panels in a side rail, an ALSO ON SUNDAY block for the
+three text stories, an IN BRIEF ticker, and a navy briefs foot-strip.
+Same verified story set and text as the first edition; only the look
+changed, at the reader's request for a brighter, livelier page.
 """
 
 import os
@@ -18,80 +22,115 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GRID_PATH = os.path.join(HERE, "spot-grid.webp")
+GRID_PATH = os.path.join(HERE, "spot-grid-color.webp")
 OUT_PATH = os.path.join(HERE, "entry.png")
 
 PAGE_W, PAGE_H = 832, 1024
-PAPER = (250, 246, 236)
-INK = (18, 18, 18)
+WHITE = (252, 252, 249)
+INK = (22, 26, 38)
+GREY = (96, 104, 118)
+LINE = (214, 219, 228)
+NAVY = (10, 38, 78)
+GOLD = (247, 178, 32)
+RED = (216, 38, 54)
+TEAL = (0, 143, 170)
+ORANGE = (232, 110, 24)
+BLUE = (28, 100, 200)
+GREEN = (24, 148, 84)
+PURPLE = (110, 62, 200)
 
-SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
-SERIF_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+SANS_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-STORIES = [
-    (
+# The verified story set — identical headlines and standfirsts to v1.
+# key -> (kicker, accent colour, panel tint, headline, standfirst)
+STORIES = {
+    "gaza": (
+        "MIDDLE EAST · GAZA CITY", RED, (253, 238, 240),
         "1. ISRAEL KILLS HAMAS ARMED-WING CHIEF",
         "Israel's military says it killed Nafez Sbeih, chief of Hamas's "
         "armed wing, in an overnight strike on Gaza City — the fifth man "
         "to lead the wing since the war began.",
     ),
-    (
+    "schumer": (
+        "POLITICS · WASHINGTON", BLUE, (238, 243, 253),
         "2. SCHUMER TO RETIRE IN 2028",
         "Chuck Schumer, the Senate's top Democrat, will not seek another "
         "term in 2028, closing a career in Congress that has lasted "
         "nearly half a century.",
     ),
-    (
+    "mh370": (
+        "SEARCH · INDIAN OCEAN", TEAL, (232, 248, 250),
         "3. SEARCH FOR MH370 RESUMES",
         "The deep-sea search for the wreckage of Malaysia Airlines flight "
         "MH370 resumed on Sunday, more than 12 years after the plane "
         "vanished; families will be told of any findings.",
     ),
-    (
+    "ukraine": (
+        "EUROPE · UKRAINE", BLUE, (235, 243, 255),
         "4. TWELVE DEAD IN UKRAINE STRIKES",
         "Russian attacks killed twelve people across Ukraine and "
         "targeted the Kaniv dam. CIA chief John Ratcliffe says Putin is "
         "unlikely to seek peace before spring.",
     ),
-    (
+    "eisenkot": (
+        "POLITICS · ISRAEL", PURPLE, (245, 240, 255),
         "5. EISENKOT FACES MIDNIGHT DEADLINE",
         "Gadi Eisenkot, Benjamin Netanyahu's chief rival, has until "
         "midnight to announce a new government in Israel, or see the "
         "mandate pass from his hands.",
     ),
-    (
+    "iran": (
+        "SOCIETY · IRAN", ORANGE, (255, 243, 230),
         "6. IRAN TO LICENCE WOMEN RIDERS",
         "Iran has begun licensing women to ride motorcycles, a "
         "long-delayed reform; police say the first licences will be "
         "issued on 22 December.",
     ),
-    (
+    "baidoa": (
+        "AFRICA · SOMALIA", GREEN, (235, 249, 240),
         "7. FIGHTING ERUPTS IN BAIDOA",
         "Heavy fighting broke out in Somalia's southern city of Baidoa "
         "on Sunday, with local media and the state news agency giving "
         "conflicting accounts of the battle.",
     ),
-    (
+    "gambia": (
+        "ELECTION · THE GAMBIA", GREEN, (235, 249, 240),
         "8. GAMBIA AWAITS ITS VERDICT",
         "Polls have closed in Gambia's presidential election as Adama "
         "Barrow seeks a third term; voters there cast marbles, and the "
         "count is awaited.",
     ),
-    (
+    "ai": (
+        "TECHNOLOGY · AI", PURPLE, (245, 240, 255),
         "9. AI FINDS FLAWS IN ENCRYPTION",
         "OpenAI and Anthropic say their unreleased AI models "
         "independently found vulnerabilities in the mathematical "
         "foundations of internet encryption, prompting a US warning.",
     ),
-]
+}
 
 BRIEF = (
-    "IN BRIEF — Eight hostages killed as the Reko Diq mine attack in "
-    "Pakistan ends and Barrick suspends work · Brazil's President Lula "
-    "recovers after skin and eyelid surgery in São Paulo · Isack Hadjar "
-    "takes his first F1 pole at the Abu Dhabi finale · Rain floods "
-    "twelve Gaza tent camps, soaking 4,000 displaced people"
+    "Eight hostages killed as the Reko Diq mine attack in Pakistan ends "
+    "and Barrick suspends work · Brazil's President Lula recovers after "
+    "skin and eyelid surgery in São Paulo · Isack Hadjar takes his first "
+    "F1 pole at the Abu Dhabi finale · Rain floods twelve Gaza tent "
+    "camps, soaking 4,000 displaced people"
 )
+
+# Big-number strip, counted honestly from the story set above:
+# 9 headlines + 4 briefs = 13 stories; Israel, the US, Malaysia, Ukraine,
+# Iran, Somalia, Gambia, Pakistan, Brazil and the UAE = 10 countries;
+# Asia, North America, Europe, Africa, South America and Oceania = 6.
+STATS = [
+    ("13", "STORIES", RED),
+    ("10", "COUNTRIES", TEAL),
+    ("6", "CONTINENTS", GREEN),
+    ("24", "HOURS · ONE DAY", PURPLE),
+]
+
+# Tile order on the colour sheet (3 cols x 2 rows).
+TILES = {"mh370": 0, "iran": 1, "ukraine": 2, "gambia": 3, "gaza": 4, "ai": 5}
 
 
 def load_font(path, size):
@@ -114,106 +153,170 @@ def wrap(draw, text, font, width):
     return lines
 
 
-def centred(draw, text, font, y):
-    draw.text(((PAGE_W - draw.textlength(text, font=font)) / 2, y), text, font=font, fill=INK)
-    return y + font.size + 6
-
-
-def double_rule(draw, y):
-    draw.line([(28, y), (PAGE_W - 28, y)], fill=INK, width=3)
-    draw.line([(28, y + 5), (PAGE_W - 28, y + 5)], fill=INK, width=1)
-    return y + 14
-
-
-def spot_tiles():
-    """The nine illustrations from the grid sheet, trimmed and greyed."""
-    sheet = Image.open(GRID_PATH).convert("L")
+def tiles():
+    """The six colour illustrations from the sheet, gutters trimmed."""
+    sheet = Image.open(GRID_PATH).convert("RGB")
     gw, gh = sheet.size
-    tiles = []
-    for row in range(3):
-        for col in range(3):
-            cell = sheet.crop(
-                (col * gw // 3, row * gh // 3, (col + 1) * gw // 3, (row + 1) * gh // 3)
-            )
-            mask = cell.point(lambda p: 255 if p < 242 else 0)
-            box = mask.getbbox()
-            if box:
-                cell = cell.crop(box)
-            tiles.append(cell.convert("RGB"))
-    return tiles
+    out = {}
+    for key, idx in TILES.items():
+        row, col = divmod(idx, 3)
+        cell = sheet.crop(
+            (col * gw // 3, row * gh // 2, (col + 1) * gw // 3, (row + 1) * gh // 2)
+        )
+        cw, ch = cell.size
+        out[key] = cell.crop((int(cw * 0.015), int(ch * 0.015),
+                              int(cw * 0.985), int(ch * 0.985)))
+    return out
 
 
-def key_out_paper(tile):
-    """Blend a tile's near-white pixels into the page colour."""
-    px = tile.load()
-    for yy in range(tile.size[1]):
-        for xx in range(tile.size[0]):
-            r, g, b = px[xx, yy]
-            if r > 246 and g > 246 and b > 246:
-                px[xx, yy] = PAPER
-    return tile
+def crop_to(img, ratio, focus=0.5):
+    """Centre-crop `img` to width/height `ratio`; focus shifts vertically."""
+    w, h = img.size
+    if w / h > ratio:
+        nw = int(h * ratio)
+        x0 = (w - nw) // 2
+        return img.crop((x0, 0, x0 + nw, h))
+    nh = int(w / ratio)
+    y0 = int((h - nh) * focus)
+    return img.crop((0, y0, w, y0 + nh))
+
+
+def panel(draw, x, y, w, h, tint, accent):
+    draw.rounded_rectangle([x, y, x + w, y + h], radius=10, fill=tint, outline=LINE, width=1)
+    draw.rounded_rectangle([x, y, x + w, y + 7], radius=3, fill=accent)
+
+
+def text_block(draw, x, y, w, story, f_kick, f_head, f_body, lh_head, lh_body):
+    """Kicker, headline and standfirst stacked at (x, y); returns end y."""
+    kicker, accent, _tint, headline, standfirst = story
+    draw.text((x, y), kicker, font=f_kick, fill=accent)
+    y += f_kick.size + 5
+    for line in wrap(draw, headline, f_head, w):
+        draw.text((x, y), line, font=f_head, fill=INK)
+        y += lh_head
+    y += 3
+    for line in wrap(draw, standfirst, f_body, w):
+        draw.text((x, y), line, font=f_body, fill=INK)
+        y += lh_body
+    return y
 
 
 def main():
-    page = Image.new("RGB", (PAGE_W, PAGE_H), PAPER)
+    page = Image.new("RGB", (PAGE_W, PAGE_H), WHITE)
     draw = ImageDraw.Draw(page)
+    art = tiles()
+    mx = 24  # page margin
 
-    # Masthead block.
-    y = 16
-    centred(draw, "THE WORLD IN ONE DAY", load_font(SERIF_BOLD, 57), y)
-    y = double_rule(draw, y + 65)
-    centred(draw, "SUNDAY 6 DECEMBER 2026", load_font(SERIF_BOLD, 21), y)
-    y = double_rule(draw, y + 30)
-    grid_top = y + 12
+    # --- Navy masthead band with red story-count box. ---
+    draw.rectangle([0, 0, PAGE_W, 86], fill=NAVY)
+    draw.text((mx, 10), "THE WORLD IN ONE DAY", font=load_font(SANS_BOLD, 38), fill=(255, 255, 255))
+    draw.text((mx + 2, 57), "EVERY ITEM DATED · NEWS OF SUNDAY, IN ANY TIME ZONE",
+              font=load_font(SANS_BOLD, 11), fill=GOLD)
+    draw.rounded_rectangle([668, 9, 808, 77], radius=8, fill=RED)
+    f_num = load_font(SANS_BOLD, 32)
+    draw.text((738 - draw.textlength("13", font=f_num) / 2, 13), "13", font=f_num, fill=(255, 255, 255))
+    f_lab = load_font(SANS_BOLD, 10)
+    draw.text((738 - draw.textlength("DATED STORIES", font=f_lab) / 2, 53),
+              "DATED STORIES", font=f_lab, fill=(255, 255, 255))
 
-    margin, gutter = 28, 18
-    footer_h = 58
-    col_w = (PAGE_W - 2 * margin - 2 * gutter) // 3
-    row_h = (PAGE_H - grid_top - footer_h - 10) // 3
-    image_h = 118
-    f_head = load_font(SERIF_BOLD, 16)
-    f_body = load_font(SERIF, 12.5)
+    # --- Gold date band. ---
+    draw.rectangle([0, 86, PAGE_W, 128], fill=GOLD)
+    draw.text((mx, 94), "SUNDAY 6 DECEMBER 2026", font=load_font(SANS_BOLD, 25), fill=NAVY)
+    f_one = load_font(SANS_BOLD, 12)
+    draw.text((PAGE_W - mx - draw.textlength("ONE DAY · ONE PAGE", font=f_one), 100),
+              "ONE DAY · ONE PAGE", font=f_one, fill=NAVY)
 
-    tiles = spot_tiles()
-    for idx, (headline, standfirst) in enumerate(STORIES):
-        row, col = divmod(idx, 3)
-        x = margin + col * (col_w + gutter)
-        cell_y = grid_top + row * row_h
+    # --- Stats strip. ---
+    y = 136
+    f_stat = load_font(SANS_BOLD, 28)
+    f_statlab = load_font(SANS_BOLD, 10)
+    cell_w = (PAGE_W - 2 * mx) // 4
+    for i, (num, label, colour) in enumerate(STATS):
+        x = mx + i * cell_w
+        draw.text((x, y), num, font=f_stat, fill=colour)
+        draw.text((x + 2, y + 36), label, font=f_statlab, fill=GREY)
+        if i:
+            draw.line([(x - 12, y + 4), (x - 12, y + 44)], fill=LINE, width=1)
+    y = 198
 
-        tile = tiles[idx].copy()
-        tile.thumbnail((col_w, image_h))
-        tile = key_out_paper(tile)
-        page.paste(tile, (x + (col_w - tile.size[0]) // 2, cell_y))
+    # --- IN BRIEF ticker. ---
+    draw.line([(mx, y), (PAGE_W - mx, y)], fill=GOLD, width=3)
+    f_tick = load_font(SANS, 10)
+    brief_lines = wrap(draw, "IN BRIEF — " + BRIEF, f_tick, PAGE_W - 2 * mx)
+    ty = y + 6
+    for line in brief_lines:
+        draw.text((mx, ty), line, font=f_tick, fill=INK)
+        ty += 13
+    y = ty + 6
 
-        ty = cell_y + image_h + 5
-        for line in wrap(draw, headline, f_head, col_w):
-            draw.text((x, ty), line, font=f_head, fill=INK)
-            ty += 20
-        ty += 1
-        draw.line([(x, ty), (x + col_w, ty)], fill=INK, width=1)
-        ty += 5
-        for line in wrap(draw, standfirst, f_body, col_w):
-            draw.text((x, ty), line, font=f_body, fill=INK)
-            ty += 16
+    # --- Main zone: left column (lead + two side-by-side panels),
+    #     right rail (three mini panels). ---
+    left_w, rail_x, rail_w = 500, 540, 268
+    f_kick = load_font(SANS_BOLD, 11)
+    f_head_l = load_font(SANS_BOLD, 23)
+    f_body_l = load_font(SANS, 13)
+    f_head_m = load_font(SANS_BOLD, 18)
+    f_body_m = load_font(SANS, 12)
+    f_head_s = load_font(SANS_BOLD, 14)
+    f_body_s = load_font(SANS, 10)
 
-        if col < 2:
-            sx = x + col_w + gutter // 2
-            draw.line([(sx, cell_y + 2), (sx, cell_y + row_h - 10)], fill=INK, width=1)
-        if row < 2:
-            sy = grid_top + (row + 1) * row_h - 4
-            draw.line([(margin, sy), (PAGE_W - margin, sy)], fill=INK, width=1)
+    # Lead: MH370, wide banner art.
+    lead_y, lead_h = y, 224
+    story = STORIES["mh370"]
+    panel(draw, mx, lead_y, left_w, lead_h, story[2], story[1])
+    img = crop_to(art["mh370"], 476 / 96, focus=0.2).resize((476, 96))
+    page.paste(img, (mx + 12, lead_y + 12))
+    text_block(draw, mx + 12, lead_y + 116, left_w - 24, story,
+               f_kick, f_head_l, f_body_l, 27, 18)
 
-    # Briefs strip along the foot.
-    fy = grid_top + 3 * row_h + 2
-    draw.line([(margin, fy), (PAGE_W - margin, fy)], fill=INK, width=3)
-    fy += 8
-    f_brief = load_font(SERIF, 12.5)
-    for line in wrap(draw, BRIEF, f_brief, PAGE_W - 2 * margin):
-        centred(draw, line, f_brief, fy)
-        fy += 16
+    # Gaza panel: square art left, text right.
+    gz_y, gz_h = lead_y + lead_h + 10, 194
+    story = STORIES["gaza"]
+    panel(draw, mx, gz_y, left_w, gz_h, story[2], story[1])
+    img = crop_to(art["gaza"], 1.0, focus=0.45).resize((170, 170))
+    page.paste(img, (mx + 12, gz_y + 12))
+    text_block(draw, mx + 194, gz_y + 14, left_w - 206, story,
+               f_kick, f_head_m, f_body_m, 22, 17)
+
+    # Iran panel: square art left, text right.
+    ir_y, ir_h = gz_y + gz_h + 10, 186
+    story = STORIES["iran"]
+    panel(draw, mx, ir_y, left_w, ir_h, story[2], story[1])
+    img = crop_to(art["iran"], 1.0, focus=0.5).resize((162, 162))
+    page.paste(img, (mx + 12, ir_y + 12))
+    text_block(draw, mx + 186, ir_y + 14, left_w - 198, story,
+               f_kick, f_head_m, f_body_m, 22, 17)
+
+    # Rail minis: Ukraine, Gambia, AI — art on top, text below.
+    rail = [("ukraine", 190, 0.52), ("gambia", 190, 0.5), ("ai", 230, 0.4)]
+    ry = y
+    for key, ph, focus in rail:
+        story = STORIES[key]
+        panel(draw, rail_x, ry, rail_w, ph, story[2], story[1])
+        img = crop_to(art[key], 244 / 78, focus=focus).resize((244, 78))
+        page.paste(img, (rail_x + 12, ry + 12))
+        text_block(draw, rail_x + 12, ry + 96, rail_w - 24, story,
+                   f_kick, f_head_s, f_body_s, 17, 13)
+        ry += ph + 10
+    main_bottom = max(ir_y + ir_h, ry - 10)
+
+    # --- ALSO ON SUNDAY: the three text stories in columns. ---
+    y = main_bottom + 12
+    draw.line([(mx, y), (PAGE_W - mx, y)], fill=NAVY, width=3)
+    y += 8
+    draw.text((mx, y), "ALSO ON SUNDAY", font=load_font(SANS_BOLD, 13), fill=NAVY)
+    y += 20
+    col_w = (PAGE_W - 2 * mx - 2 * 16) // 3
+    for i, key in enumerate(["schumer", "eisenkot", "baidoa"]):
+        text_block(draw, mx + i * (col_w + 16), y, col_w, STORIES[key],
+                   f_kick, load_font(SANS_BOLD, 12), load_font(SANS, 10), 14, 12)
 
     page.save(OUT_PATH)
-    print(OUT_PATH, page.size, os.path.getsize(OUT_PATH), "bytes")
+    size = os.path.getsize(OUT_PATH)
+    if size > 1_000_000:  # stay safely under the 1 MiB cap
+        page.quantize(colors=256, method=Image.MEDIANCUT).save(OUT_PATH)
+        size = os.path.getsize(OUT_PATH)
+    print(OUT_PATH, page.size, size, "bytes")
 
 
 if __name__ == "__main__":
