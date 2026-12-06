@@ -7,14 +7,16 @@ stories:
 
     python3 compose.py
 
-Layout (bright infographic edition): a white page under a navy masthead
-band with a red story-count box, a gold date band, a stats strip of big
-numbers drawn from the day's own stories, then colour-coded panels —
-a wide MH370 lead, Gaza and Iran panels with square art, Ukraine /
-Gambia / AI mini panels in a side rail, an ALSO ON SUNDAY block for the
-three text stories, an IN BRIEF ticker, and a navy briefs foot-strip.
+Layout (bright infographic edition, lightened pass): a pure-white,
+airy page — a light masthead (navy title on white, pale-red story-count
+box, thin coloured rules), a pale-gold date band with navy type, a stats
+strip of big numbers drawn from the day's own stories, then panels in
+barely-there pastel washes whose section colour is carried by kickers,
+accents and art — a wide MH370 lead, Gaza and Iran panels with square
+art, Ukraine / Gambia / AI mini panels in a side rail, an ALSO ON
+SUNDAY block for the three text stories, and an IN BRIEF ticker.
 Same verified story set and text as the first edition; only the look
-changed, at the reader's request for a brighter, livelier page.
+changed, at the reader's request for a brighter, livelier, whiter page.
 """
 
 import os
@@ -26,7 +28,9 @@ GRID_PATH = os.path.join(HERE, "spot-grid-color.webp")
 OUT_PATH = os.path.join(HERE, "entry.png")
 
 PAGE_W, PAGE_H = 832, 1024
-WHITE = (252, 252, 249)
+WHITE = (255, 255, 255)
+PALE_GOLD = (255, 248, 226)
+PALE_RED = (253, 238, 240)
 INK = (22, 26, 38)
 GREY = (96, 104, 118)
 LINE = (214, 219, 228)
@@ -46,63 +50,63 @@ SANS_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 # key -> (kicker, accent colour, panel tint, headline, standfirst)
 STORIES = {
     "gaza": (
-        "MIDDLE EAST · GAZA CITY", RED, (253, 238, 240),
+        "MIDDLE EAST · GAZA CITY", RED, (254, 247, 248),
         "1. ISRAEL KILLS HAMAS ARMED-WING CHIEF",
         "Israel's military says it killed Nafez Sbeih, chief of Hamas's "
         "armed wing, in an overnight strike on Gaza City — the fifth man "
         "to lead the wing since the war began.",
     ),
     "schumer": (
-        "POLITICS · WASHINGTON", BLUE, (238, 243, 253),
+        "POLITICS · WASHINGTON", BLUE, (247, 250, 254),
         "2. SCHUMER TO RETIRE IN 2028",
         "Chuck Schumer, the Senate's top Democrat, will not seek another "
         "term in 2028, closing a career in Congress that has lasted "
         "nearly half a century.",
     ),
     "mh370": (
-        "SEARCH · INDIAN OCEAN", TEAL, (232, 248, 250),
+        "SEARCH · INDIAN OCEAN", TEAL, (245, 252, 253),
         "3. SEARCH FOR MH370 RESUMES",
         "The deep-sea search for the wreckage of Malaysia Airlines flight "
         "MH370 resumed on Sunday, more than 12 years after the plane "
         "vanished; families will be told of any findings.",
     ),
     "ukraine": (
-        "EUROPE · UKRAINE", BLUE, (235, 243, 255),
+        "EUROPE · UKRAINE", BLUE, (246, 250, 255),
         "4. TWELVE DEAD IN UKRAINE STRIKES",
         "Russian attacks killed twelve people across Ukraine and "
         "targeted the Kaniv dam. CIA chief John Ratcliffe says Putin is "
         "unlikely to seek peace before spring.",
     ),
     "eisenkot": (
-        "POLITICS · ISRAEL", PURPLE, (245, 240, 255),
+        "POLITICS · ISRAEL", PURPLE, (250, 248, 255),
         "5. EISENKOT FACES MIDNIGHT DEADLINE",
         "Gadi Eisenkot, Benjamin Netanyahu's chief rival, has until "
         "midnight to announce a new government in Israel, or see the "
         "mandate pass from his hands.",
     ),
     "iran": (
-        "SOCIETY · IRAN", ORANGE, (255, 243, 230),
+        "SOCIETY · IRAN", ORANGE, (255, 250, 244),
         "6. IRAN TO LICENCE WOMEN RIDERS",
         "Iran has begun licensing women to ride motorcycles, a "
         "long-delayed reform; police say the first licences will be "
         "issued on 22 December.",
     ),
     "baidoa": (
-        "AFRICA · SOMALIA", GREEN, (235, 249, 240),
+        "AFRICA · SOMALIA", GREEN, (246, 252, 248),
         "7. FIGHTING ERUPTS IN BAIDOA",
         "Heavy fighting broke out in Somalia's southern city of Baidoa "
         "on Sunday, with local media and the state news agency giving "
         "conflicting accounts of the battle.",
     ),
     "gambia": (
-        "ELECTION · THE GAMBIA", GREEN, (235, 249, 240),
+        "ELECTION · THE GAMBIA", GREEN, (246, 252, 248),
         "8. GAMBIA AWAITS ITS VERDICT",
         "Polls have closed in Gambia's presidential election as Adama "
         "Barrow seeks a third term; voters there cast marbles, and the "
         "count is awaited.",
     ),
     "ai": (
-        "TECHNOLOGY · AI", PURPLE, (245, 240, 255),
+        "TECHNOLOGY · AI", PURPLE, (250, 248, 255),
         "9. AI FINDS FLAWS IN ENCRYPTION",
         "OpenAI and Anthropic say their unreleased AI models "
         "independently found vulnerabilities in the mathematical "
@@ -207,20 +211,23 @@ def main():
     art = tiles()
     mx = 24  # page margin
 
-    # --- Navy masthead band with red story-count box. ---
-    draw.rectangle([0, 0, PAGE_W, 86], fill=NAVY)
-    draw.text((mx, 10), "THE WORLD IN ONE DAY", font=load_font(SANS_BOLD, 38), fill=(255, 255, 255))
+    # --- Light masthead: navy title on white, red tagline, pale-red
+    #     story-count box, closed by a thin red rule. ---
+    draw.text((mx, 10), "THE WORLD IN ONE DAY", font=load_font(SANS_BOLD, 38), fill=NAVY)
     draw.text((mx + 2, 57), "EVERY ITEM DATED · NEWS OF SUNDAY, IN ANY TIME ZONE",
-              font=load_font(SANS_BOLD, 11), fill=GOLD)
-    draw.rounded_rectangle([668, 9, 808, 77], radius=8, fill=RED)
+              font=load_font(SANS_BOLD, 11), fill=RED)
+    draw.rounded_rectangle([668, 9, 808, 77], radius=8, fill=PALE_RED, outline=RED, width=2)
     f_num = load_font(SANS_BOLD, 32)
-    draw.text((738 - draw.textlength("13", font=f_num) / 2, 13), "13", font=f_num, fill=(255, 255, 255))
+    draw.text((738 - draw.textlength("13", font=f_num) / 2, 13), "13", font=f_num, fill=RED)
     f_lab = load_font(SANS_BOLD, 10)
     draw.text((738 - draw.textlength("DATED STORIES", font=f_lab) / 2, 53),
-              "DATED STORIES", font=f_lab, fill=(255, 255, 255))
+              "DATED STORIES", font=f_lab, fill=RED)
+    draw.line([(0, 84), (PAGE_W, 84)], fill=RED, width=3)
 
-    # --- Gold date band. ---
-    draw.rectangle([0, 86, PAGE_W, 128], fill=GOLD)
+    # --- Pale gold date band: navy type on a barely-there wash,
+    #     closed by a thin gold rule. ---
+    draw.rectangle([0, 86, PAGE_W, 128], fill=PALE_GOLD)
+    draw.line([(0, 127), (PAGE_W, 127)], fill=GOLD, width=2)
     draw.text((mx, 94), "SUNDAY 6 DECEMBER 2026", font=load_font(SANS_BOLD, 25), fill=NAVY)
     f_one = load_font(SANS_BOLD, 12)
     draw.text((PAGE_W - mx - draw.textlength("ONE DAY · ONE PAGE", font=f_one), 100),
