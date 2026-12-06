@@ -1,27 +1,22 @@
 #!/usr/bin/env python3
-"""Compose the 6 December 2026 front page of "THE WORLD IN ONE DAY" — v3.
-
-Builds entry.png (832x1024) beside this script from spot-grid-color.webp,
-a 3x2 sheet of bright flat-colour spot illustrations drawn for the day's
-stories:
+"""Compose the 6 December 2026 front page — v4, modelled on the classic
+one-page world-news broadsheet architecture at the reader's request:
 
     python3 compose.py
 
-Layout (bright infographic edition): a pure-white, airy page — masthead
-with a solid-red story-count box, a saturated gold date band, a stats
-strip of big saturated numbers drawn from the day's own stories, then
-panels with near-white interiors whose section colour is carried at FULL
-strength by kickers, accent bars, borders and art — a wide MH370 lead,
-Gaza and Iran panels with square art, Ukraine / Gambia / AI mini panels
-in a side rail, an ALSO ON SUNDAY block for the three text stories, and
-an IN BRIEF ticker. Same verified story set and text as the first
-edition; only the look changed.
+Structure (top to bottom): a thin caps strip with a solid red
+dated-stories box; a giant black serif masthead "Sunday 6 December
+2026" with a red italic teaser line; a SUNDAY AROUND THE WORLD strip of
+day-part markers; a stats bar of big coloured numbers; a four-column
+grid of story panels grouped by region, each column topped by a vivid
+colour illustration; a WHERE SUNDAY HAPPENED pin panel; an ALSO ON
+SUNDAY numbered list; and a small-print footer.
 
-Colour grade (v3, at the reader's request): bright AND punchy — the
-white base stays, but every coloured element is fully saturated and
-high-contrast (deep navy, strong red, rich gold, pure-black text), the
-spot art is saturation/contrast-boosted, and the page is rendered at 2x
-internal resolution and downscaled with LANCZOS for crisp edges.
+All content is this entry's own verified set: the same nine headlines
+and standfirsts and the same four briefs as the first edition — only the
+layout follows the reference's design language. Colours are fully
+saturated on a bright paper-white base, text is pure black, and the
+page is rendered at 2x and downscaled with LANCZOS for sharp edges.
 """
 
 import os
@@ -32,125 +27,157 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GRID_PATH = os.path.join(HERE, "spot-grid-color.webp")
 OUT_PATH = os.path.join(HERE, "entry.png")
 
-# Supersampling factor: all geometry below is in logical (1x) units via
-# the X() helper and load_font(); the canvas is 2x and the finished page
-# is downscaled to 832x1024 with LANCZOS for sharper text and edges.
-S = 2
+S = 2  # supersampling factor; geometry below is in logical (1x) units
 PAGE_W, PAGE_H = 832 * S, 1024 * S
 OUT_W, OUT_H = 832, 1024
 
 WHITE = (255, 255, 255)
-INK = (0, 0, 0)                # pure black body text
-GREY = (38, 42, 52)            # dark label grey, high contrast on white
-LINE = (176, 184, 198)
-NAVY = (6, 30, 66)             # deep saturated navy
-NAVY_BAND = (8, 34, 74)
-GOLD = (255, 186, 0)           # rich saturated gold
-GOLD_DARK = (214, 138, 0)
-RED = (204, 16, 44)            # strong saturated red
+PAPER = (253, 252, 247)
+INK = (0, 0, 0)
+GREY = (38, 42, 52)
+LINE = (172, 178, 190)
+NAVY = (6, 30, 66)
+GOLD = (255, 186, 0)
+GOLD_DARK = (196, 128, 0)
+RED = (204, 16, 44)
 TEAL = (0, 130, 160)
 ORANGE = (226, 92, 10)
 BLUE = (16, 84, 190)
 GREEN = (0, 138, 70)
 PURPLE = (102, 44, 196)
+MAP_BG = (232, 243, 250)
 
 
 def X(v):
-    """Logical unit -> canvas pixels."""
     return int(round(v * S))
 
 
 SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 SANS_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
+SERIF_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 
-# The verified story set — identical headlines and standfirsts to v1.
-# key -> (kicker, accent colour, panel tint, headline, standfirst)
+# The verified story set — identical headlines and standfirsts to v1
+# (the leading item numbers of the earlier layout are dropped; the
+# reference architecture carries no numerals in its headlines).
+# key -> (kicker, accent colour, headline, standfirst)
 STORIES = {
     "gaza": (
-        "MIDDLE EAST · GAZA CITY", RED, (255, 251, 251),
-        "1. ISRAEL KILLS HAMAS ARMED-WING CHIEF",
+        "MIDDLE EAST · GAZA CITY", RED,
+        "Israel kills Hamas armed-wing chief",
         "Israel's military says it killed Nafez Sbeih, chief of Hamas's "
         "armed wing, in an overnight strike on Gaza City — the fifth man "
         "to lead the wing since the war began.",
     ),
     "schumer": (
-        "POLITICS · WASHINGTON", BLUE, (250, 252, 255),
-        "2. SCHUMER TO RETIRE IN 2028",
+        "POLITICS · WASHINGTON", BLUE,
+        "Schumer to retire in 2028",
         "Chuck Schumer, the Senate's top Democrat, will not seek another "
         "term in 2028, closing a career in Congress that has lasted "
         "nearly half a century.",
     ),
     "mh370": (
-        "SEARCH · INDIAN OCEAN", TEAL, (248, 253, 254),
-        "3. SEARCH FOR MH370 RESUMES",
+        "SEARCH · INDIAN OCEAN", TEAL,
+        "Search for MH370 resumes",
         "The deep-sea search for the wreckage of Malaysia Airlines flight "
         "MH370 resumed on Sunday, more than 12 years after the plane "
         "vanished; families will be told of any findings.",
     ),
     "ukraine": (
-        "EUROPE · UKRAINE", BLUE, (249, 252, 255),
-        "4. TWELVE DEAD IN UKRAINE STRIKES",
+        "EUROPE · UKRAINE", BLUE,
+        "Twelve dead in Ukraine strikes",
         "Russian attacks killed twelve people across Ukraine and "
         "targeted the Kaniv dam. CIA chief John Ratcliffe says Putin is "
         "unlikely to seek peace before spring.",
     ),
     "eisenkot": (
-        "POLITICS · ISRAEL", PURPLE, (252, 250, 255),
-        "5. EISENKOT FACES MIDNIGHT DEADLINE",
+        "POLITICS · ISRAEL", PURPLE,
+        "Eisenkot faces midnight deadline",
         "Gadi Eisenkot, Benjamin Netanyahu's chief rival, has until "
         "midnight to announce a new government in Israel, or see the "
         "mandate pass from his hands.",
     ),
     "iran": (
-        "SOCIETY · IRAN", ORANGE, (255, 252, 248),
-        "6. IRAN TO LICENCE WOMEN RIDERS",
+        "SOCIETY · IRAN", ORANGE,
+        "Iran to licence women riders",
         "Iran has begun licensing women to ride motorcycles, a "
         "long-delayed reform; police say the first licences will be "
         "issued on 22 December.",
     ),
     "baidoa": (
-        "AFRICA · SOMALIA", GREEN, (249, 253, 250),
-        "7. FIGHTING ERUPTS IN BAIDOA",
+        "AFRICA · SOMALIA", GREEN,
+        "Fighting erupts in Baidoa",
         "Heavy fighting broke out in Somalia's southern city of Baidoa "
         "on Sunday, with local media and the state news agency giving "
         "conflicting accounts of the battle.",
     ),
     "gambia": (
-        "ELECTION · THE GAMBIA", GREEN, (249, 253, 250),
-        "8. GAMBIA AWAITS ITS VERDICT",
+        "ELECTION · THE GAMBIA", GREEN,
+        "Gambia awaits its verdict",
         "Polls have closed in Gambia's presidential election as Adama "
         "Barrow seeks a third term; voters there cast marbles, and the "
         "count is awaited.",
     ),
     "ai": (
-        "TECHNOLOGY · AI", PURPLE, (252, 250, 255),
-        "9. AI FINDS FLAWS IN ENCRYPTION",
+        "TECHNOLOGY · AI", PURPLE,
+        "AI finds flaws in encryption",
         "OpenAI and Anthropic say their unreleased AI models "
         "independently found vulnerabilities in the mathematical "
         "foundations of internet encryption, prompting a US warning.",
     ),
 }
 
-BRIEF = (
-    "Eight hostages killed as the Reko Diq mine attack in Pakistan ends "
-    "and Barrick suspends work · Brazil's President Lula recovers after "
-    "skin and eyelid surgery in São Paulo · Isack Hadjar takes his first "
-    "F1 pole at the Abu Dhabi finale · Rain floods twelve Gaza tent "
-    "camps, soaking 4,000 displaced people"
-)
+# The four briefs, as numbered ALSO ON SUNDAY one-liners with bold
+# lead-ins — the same four items as the earlier IN BRIEF ticker.
+BRIEFS = [
+    ("REKO DIQ, PAKISTAN —",
+     "Eight hostages killed as the mine attack ends and Barrick "
+     "suspends work at the site."),
+    ("SÃO PAULO, BRAZIL —",
+     "President Lula recovers after skin and eyelid surgery."),
+    ("ABU DHABI, UAE —",
+     "Isack Hadjar takes his first F1 pole at the season finale."),
+    ("GAZA CAMPS —",
+     "Rain floods twelve tent camps, soaking 4,000 displaced people."),
+]
 
-# Big-number strip, counted honestly from the story set above:
-# 9 headlines + 4 briefs = 13 stories; Israel, the US, Malaysia, Ukraine,
-# Iran, Somalia, Gambia, Pakistan, Brazil and the UAE = 10 countries;
-# Asia, North America, Europe, Africa, South America and Oceania = 6.
+# Big-number bar, counted honestly from the story set: 9 headlines + 4
+# briefs = 13 stories across 10 countries and 6 continents in one day.
 STATS = [
     ("13", "STORIES", RED),
     ("10", "COUNTRIES", TEAL),
     ("6", "CONTINENTS", GREEN),
-    ("24", "HOURS · ONE DAY", PURPLE),
+    ("9", "LEAD STORIES", NAVY),
+    ("4", "IN BRIEF", ORANGE),
+    ("24", "HOURS", PURPLE),
 ]
 
-# Tile order on the colour sheet (3 cols x 2 rows).
+# Day-part markers for the around-the-world strip — day parts and
+# regions only, no invented clock times.
+MARKERS = [
+    ("OVERNIGHT", "GAZA CITY", RED),
+    ("EARLY", "TEHRAN", ORANGE),
+    ("MORNING", "KYIV", BLUE),
+    ("MIDDAY", "BANJUL", GREEN),
+    ("ALL DAY", "INDIAN OCEAN", TEAL),
+    ("EVENING", "WASHINGTON", NAVY),
+]
+
+# Where-it-happened pins, ordered west to east.
+PINS = [
+    "Washington", "Banjul", "Baidoa", "Gaza City", "Tehran",
+    "Kyiv", "Reko Diq", "Indian Ocean", "São Paulo", "Abu Dhabi",
+]
+
+# Four columns by region; the first story of each column carries art
+# where a tile exists. (key, art tile or None)
+COLUMNS = [
+    [("gaza", "gaza"), ("iran", "iran")],
+    [("eisenkot", None), ("schumer", None)],
+    [("ukraine", "ukraine"), ("mh370", "mh370")],
+    [("gambia", "gambia"), ("baidoa", None), ("ai", "ai")],
+]
+
 TILES = {"mh370": 0, "iran": 1, "ukraine": 2, "gambia": 3, "gaza": 4, "ai": 5}
 
 
@@ -159,7 +186,6 @@ def load_font(path, size):
 
 
 def wrap(draw, text, font, width):
-    """Split `text` into lines that fit `width` under `font`."""
     lines, current = [], ""
     for word in text.split():
         trial = (current + " " + word).strip()
@@ -175,16 +201,13 @@ def wrap(draw, text, font, width):
 
 
 def boost_art(img):
-    """Push the flat-colour spot art to full vivid strength."""
-    img = ImageEnhance.Color(img).enhance(1.45)      # saturation
-    img = ImageEnhance.Contrast(img).enhance(1.15)   # contrast
-    img = ImageEnhance.Sharpness(img).enhance(1.4)   # crisp edges
+    img = ImageEnhance.Color(img).enhance(1.45)
+    img = ImageEnhance.Contrast(img).enhance(1.15)
+    img = ImageEnhance.Sharpness(img).enhance(1.4)
     return img
 
 
 def tiles():
-    """The six colour illustrations from the sheet, gutters trimmed,
-    saturation- and contrast-boosted."""
     sheet = boost_art(Image.open(GRID_PATH).convert("RGB"))
     gw, gh = sheet.size
     out = {}
@@ -200,7 +223,6 @@ def tiles():
 
 
 def crop_to(img, ratio, focus=0.5):
-    """Centre-crop `img` to width/height `ratio`; focus shifts vertically."""
     w, h = img.size
     if w / h > ratio:
         nw = int(h * ratio)
@@ -211,151 +233,195 @@ def crop_to(img, ratio, focus=0.5):
     return img.crop((0, y0, w, y0 + nh))
 
 
-def panel(draw, x, y, w, h, tint, accent):
-    # Near-white interior; the section colour at full strength in the
-    # border and the bold top bar.
-    draw.rounded_rectangle([x, y, x + w, y + h], radius=X(10), fill=tint,
-                           outline=accent, width=X(2))
-    draw.rounded_rectangle([x, y, x + w, y + X(9)], radius=X(3), fill=accent)
+def kicker_chip(draw, x, y, text, colour, f_chip):
+    """White caps on a saturated colour chip, like the reference.
+    x, y are logical units; the canvas is supersampled."""
+    w = draw.textlength(text, font=f_chip) / S + 12
+    draw.rounded_rectangle([X(x), X(y), X(x + w), X(y + 15)],
+                           radius=X(3), fill=colour)
+    draw.text((X(x + 6), X(y + 2)), text, font=f_chip, fill=WHITE)
+    return y + 19
 
 
-def text_block(draw, x, y, w, story, f_kick, f_head, f_body, lh_head, lh_body):
-    """Kicker, headline and standfirst stacked at (x, y); returns end y."""
-    kicker, accent, _tint, headline, standfirst = story
-    draw.text((x, y), kicker, font=f_kick, fill=accent)
-    y += f_kick.size + X(5)
-    for line in wrap(draw, headline, f_head, w):
-        draw.text((x, y), line, font=f_head, fill=INK)
+def column_story(draw, page, art, x, y, w, key, tile, f_chip, f_head, f_body,
+                 head_size_is_lead=False):
+    """One story in a grid column; returns the y just below it."""
+    kicker, accent, headline, standfirst = STORIES[key]
+    y = kicker_chip(draw, x, y, kicker, accent, f_chip)
+    if tile:
+        img = crop_to(art[tile], w / 62, focus=0.45).resize(
+            (X(w), X(62)), Image.LANCZOS)
+        page.paste(img, (X(x), X(y)))
+        y += 67
+    lh_head = 18 if head_size_is_lead else 16.5
+    for line in wrap(draw, headline, f_head, X(w)):
+        draw.text((X(x), X(y)), line, font=f_head, fill=INK)
         y += lh_head
-    y += X(3)
-    for line in wrap(draw, standfirst, f_body, w):
-        draw.text((x, y), line, font=f_body, fill=INK)
-        y += lh_body
+    y += 2
+    for line in wrap(draw, standfirst, f_body, X(w)):
+        draw.text((X(x), X(y)), line, font=f_body, fill=INK)
+        y += 12
     return y
 
 
 def main():
-    page = Image.new("RGB", (PAGE_W, PAGE_H), WHITE)
+    page = Image.new("RGB", (PAGE_W, PAGE_H), PAPER)
     draw = ImageDraw.Draw(page)
     art = tiles()
-    mx = X(24)  # page margin
+    mx = 22  # page margin, logical units
 
-    # --- Masthead: deep navy title on white, strong red tagline, and a
-    #     SOLID saturated red story-count box with white type (like the
-    #     reference), closed by a strong red rule. ---
-    draw.text((mx, X(10)), "THE WORLD IN ONE DAY", font=load_font(SANS_BOLD, 38), fill=NAVY)
-    draw.text((mx + X(2), X(57)), "EVERY ITEM DATED · NEWS OF SUNDAY, IN ANY TIME ZONE",
-              font=load_font(SANS_BOLD, 11), fill=RED)
-    draw.rounded_rectangle([X(668), X(9), X(808), X(77)], radius=X(8), fill=RED)
-    f_num = load_font(SANS_BOLD, 32)
-    draw.text((X(738) - draw.textlength("13", font=f_num) / 2, X(13)), "13",
-              font=f_num, fill=WHITE)
-    f_lab = load_font(SANS_BOLD, 10)
-    draw.text((X(738) - draw.textlength("DATED STORIES", font=f_lab) / 2, X(53)),
-              "DATED STORIES", font=f_lab, fill=WHITE)
-    draw.line([(0, X(84)), (PAGE_W, X(84))], fill=RED, width=X(3))
+    def T(x, y, text, font, fill):
+        draw.text((X(x), X(y)), text, font=font, fill=fill)
 
-    # --- Saturated gold date band: deep navy type on rich gold. ---
-    draw.rectangle([0, X(86), PAGE_W, X(128)], fill=GOLD)
-    draw.line([(0, X(127)), (PAGE_W, X(127))], fill=GOLD_DARK, width=X(2))
-    draw.text((mx, X(94)), "SUNDAY 6 DECEMBER 2026", font=load_font(SANS_BOLD, 25), fill=NAVY)
-    f_one = load_font(SANS_BOLD, 12)
-    draw.text((PAGE_W - mx - draw.textlength("ONE DAY · ONE PAGE", font=f_one), X(100)),
-              "ONE DAY · ONE PAGE", font=f_one, fill=NAVY)
+    # --- 1. Top strip: small caps line left; solid red box right. ---
+    f_caps = load_font(SANS_BOLD, 9.5)
+    T(mx, 12, "THE WORLD ON ONE PAGE · EVERY ITEM DATED · NEWS OF SUNDAY, "
+              "IN ANY TIME ZONE", f_caps, GREY)
+    draw.rounded_rectangle([X(648), X(6), X(810), X(64)], radius=X(5), fill=RED)
+    f_boxnum = load_font(SANS_BOLD, 27)
+    num = "13"
+    T(648 + (162 - draw.textlength(num, font=f_boxnum) / S) / 2, 9, num,
+      f_boxnum, WHITE)
+    f_boxlab = load_font(SANS_BOLD, 9.5)
+    lab = "DATED STORIES"
+    T(648 + (162 - draw.textlength(lab, font=f_boxlab) / S) / 2, 40, lab,
+      f_boxlab, WHITE)
+    f_boxsub = load_font(SANS_BOLD, 8)
+    sub = "10 COUNTRIES · 6 CONTINENTS"
+    T(648 + (162 - draw.textlength(sub, font=f_boxsub) / S) / 2, 52, sub,
+      f_boxsub, WHITE)
 
-    # --- Stats strip: big numbers in full-strength colour. ---
-    y = X(136)
-    f_stat = load_font(SANS_BOLD, 28)
-    f_statlab = load_font(SANS_BOLD, 10)
-    cell_w = (PAGE_W - 2 * mx) // 4
-    for i, (num, label, colour) in enumerate(STATS):
-        x = mx + i * cell_w
-        draw.text((x, y), num, font=f_stat, fill=colour)
-        draw.text((x + X(2), y + X(36)), label, font=f_statlab, fill=GREY)
+    # --- 2. Giant serif masthead + red teaser line + rule. ---
+    f_mast = load_font(SERIF_BOLD, 47)
+    T(mx - 2, 66, "Sunday 6 December 2026", f_mast, INK)
+    f_tease = load_font(SERIF, 11.5)
+    teaser = ("Israel kills Hamas's armed-wing chief · Schumer to retire "
+              "in 2028 · the MH370 search resumes · twelve dead in Ukraine "
+              "strikes · Gambia counts its marbles")
+    ty = 120
+    for line in wrap(draw, teaser, f_tease, X(832 - 2 * mx)):
+        T(mx, ty, line, f_tease, RED)
+        ty += 15
+    draw.line([(X(mx), X(152)), (X(832 - mx), X(152))], fill=INK, width=X(2))
+
+    # --- 3. SUNDAY AROUND THE WORLD strip. ---
+    y = 158
+    f_striplab = load_font(SANS_BOLD, 9)
+    T(mx, y, "SUNDAY AROUND THE WORLD", f_striplab, NAVY)
+    y += 14
+    seg_w = (832 - 2 * mx) / 6
+    f_mark = load_font(SANS_BOLD, 10)
+    f_marksub = load_font(SANS, 8)
+    for i, (part, place, colour) in enumerate(MARKERS):
+        x = mx + i * seg_w
+        draw.rectangle([X(x), X(y), X(x + seg_w - 8), X(y + 3)], fill=colour)
+        T(x, y + 6, part, f_mark, colour)
+        T(x, y + 19, place, f_marksub, GREY)
         if i:
-            draw.line([(x - X(12), y + X(4)), (x - X(12), y + X(44))], fill=LINE, width=X(1))
-    y = X(198)
+            draw.line([(X(x - 4), X(y + 2)), (X(x - 4), X(y + 28))],
+                      fill=LINE, width=X(1))
+    y += 34
+    draw.line([(X(mx), X(y)), (X(832 - mx), X(y))], fill=LINE, width=X(1))
 
-    # --- IN BRIEF ticker. ---
-    draw.line([(mx, y), (PAGE_W - mx, y)], fill=GOLD_DARK, width=X(3))
-    f_tick = load_font(SANS, 10)
-    brief_lines = wrap(draw, "IN BRIEF — " + BRIEF, f_tick, PAGE_W - 2 * mx)
-    ty = y + X(6)
-    for line in brief_lines:
-        draw.text((mx, ty), line, font=f_tick, fill=INK)
-        ty += X(13)
-    y = ty + X(6)
+    # --- 4. Stats bar: big coloured numbers, caps labels, thin rules. ---
+    y += 8
+    f_stat = load_font(SANS_BOLD, 30)
+    f_statlab = load_font(SANS_BOLD, 8.5)
+    for i, (num, label, colour) in enumerate(STATS):
+        x = mx + i * seg_w
+        T(x, y, num, f_stat, colour)
+        T(x + 1, y + 38, label, f_statlab, GREY)
+        if i:
+            draw.line([(X(x - 4), X(y + 4)), (X(x - 4), X(y + 46))],
+                      fill=LINE, width=X(1))
+    y += 56
+    draw.line([(X(mx), X(y)), (X(832 - mx), X(y))], fill=INK, width=X(2))
 
-    # --- Main zone: left column (lead + two side-by-side panels),
-    #     right rail (three mini panels). ---
-    left_w, rail_x, rail_w = X(500), X(540), X(268)
-    f_kick = load_font(SANS_BOLD, 11)
-    f_head_l = load_font(SANS_BOLD, 23)
-    f_body_l = load_font(SANS, 13)
-    f_head_m = load_font(SANS_BOLD, 18)
-    f_body_m = load_font(SANS, 12)
-    f_head_s = load_font(SANS_BOLD, 14)
-    f_body_s = load_font(SANS, 10)
+    # --- 5. Main grid: four region columns. ---
+    y += 10
+    grid_top = y
+    col_gap = 12
+    col_w = (832 - 2 * mx - 3 * col_gap) / 4
+    f_chip = load_font(SANS_BOLD, 8)
+    f_head = load_font(SERIF_BOLD, 14.5)
+    f_body = load_font(SANS, 9)
+    grid_bottom = grid_top
+    for ci, column in enumerate(COLUMNS):
+        x = mx + ci * (col_w + col_gap)
+        cy = grid_top
+        for si, (key, tile) in enumerate(column):
+            if si:
+                cy += 8
+                draw.line([(X(x), X(cy)), (X(x + col_w), X(cy))],
+                          fill=LINE, width=X(1))
+                cy += 8
+            cy = column_story(draw, page, art, x, cy, col_w, key, tile,
+                              f_chip, f_head, f_body,
+                              head_size_is_lead=(si == 0))
+        grid_bottom = max(grid_bottom, cy)
+        if ci:
+            vx = mx + ci * (col_w + col_gap) - col_gap / 2
+            draw.line([(X(vx), X(grid_top)), (X(vx), X(grid_bottom))],
+                      fill=LINE, width=X(1))
+    y = grid_bottom + 10
+    draw.line([(X(mx), X(y)), (X(832 - mx), X(y))], fill=INK, width=X(2))
 
-    # Lead: MH370, wide banner art.
-    lead_y, lead_h = y, X(224)
-    story = STORIES["mh370"]
-    panel(draw, mx, lead_y, left_w, lead_h, story[2], story[1])
-    img = crop_to(art["mh370"], 476 / 96, focus=0.2).resize((X(476), X(96)), Image.LANCZOS)
-    page.paste(img, (mx + X(12), lead_y + X(12)))
-    text_block(draw, mx + X(12), lead_y + X(116), left_w - X(24), story,
-               f_kick, f_head_l, f_body_l, X(27), X(18))
+    # --- 6. WHERE SUNDAY HAPPENED: pin panel, pins west to east. ---
+    y += 8
+    panel_h = 64
+    draw.rounded_rectangle([X(mx), X(y), X(832 - mx), X(y + panel_h)],
+                           radius=X(6), fill=MAP_BG, outline=TEAL, width=X(1))
+    f_panlab = load_font(SANS_BOLD, 10)
+    T(mx + 10, y + 6, "WHERE SUNDAY HAPPENED — PINS IN STORY ORDER, "
+                      "WEST TO EAST", f_panlab, TEAL)
+    f_pin = load_font(SANS_BOLD, 8.5)
+    pin_y = [y + 26, y + 44]
+    for i, name in enumerate(PINS):
+        row = i % 2
+        col = i // 2
+        x = mx + 14 + col * ((832 - 2 * mx - 20) / 5)
+        py = pin_y[row]
+        cx, cyy = X(x), X(py)
+        draw.ellipse([cx, cyy, cx + X(7), cyy + X(7)], fill=RED)
+        draw.polygon([(cx + X(1), cyy + X(6)), (cx + X(6), cyy + X(6)),
+                      (cx + X(3.5), cyy + X(11))], fill=RED)
+        T(x + 11, py, name.upper(), f_pin, NAVY)
+    y += panel_h + 10
+    draw.line([(X(mx), X(y)), (X(832 - mx), X(y))], fill=INK, width=X(2))
 
-    # Gaza panel: square art left, text right.
-    gz_y, gz_h = lead_y + lead_h + X(10), X(194)
-    story = STORIES["gaza"]
-    panel(draw, mx, gz_y, left_w, gz_h, story[2], story[1])
-    img = crop_to(art["gaza"], 1.0, focus=0.45).resize((X(170), X(170)), Image.LANCZOS)
-    page.paste(img, (mx + X(12), gz_y + X(12)))
-    text_block(draw, mx + X(194), gz_y + X(14), left_w - X(206), story,
-               f_kick, f_head_m, f_body_m, X(22), X(17))
+    # --- 7. ALSO ON SUNDAY: numbered briefs, two columns. ---
+    y += 8
+    f_also = load_font(SANS_BOLD, 12)
+    T(mx, y, "ALSO ON SUNDAY — IN BRIEF", f_also, NAVY)
+    y += 20
+    f_lead = load_font(SANS_BOLD, 9.5)
+    f_brief = load_font(SANS, 9.5)
+    f_num = load_font(SANS_BOLD, 13)
+    bw = (832 - 2 * mx - 16) / 2
+    for i, (lead, body) in enumerate(BRIEFS):
+        bx = mx + (i % 2) * (bw + 16)
+        by = y + (i // 2) * 37
+        T(bx, by, str(i + 1), f_num, RED)
+        lines = wrap(draw, lead + " " + body, f_brief, X(bw - 20))
+        for li, line in enumerate(lines[:3]):
+            T(bx + 20, by + li * 12, line, f_brief, INK)
+    y += 78
+    draw.line([(X(mx), X(y)), (X(832 - mx), X(y))], fill=LINE, width=X(1))
 
-    # Iran panel: square art left, text right.
-    ir_y, ir_h = gz_y + gz_h + X(10), X(186)
-    story = STORIES["iran"]
-    panel(draw, mx, ir_y, left_w, ir_h, story[2], story[1])
-    img = crop_to(art["iran"], 1.0, focus=0.5).resize((X(162), X(162)), Image.LANCZOS)
-    page.paste(img, (mx + X(12), ir_y + X(12)))
-    text_block(draw, mx + X(186), ir_y + X(14), left_w - X(198), story,
-               f_kick, f_head_m, f_body_m, X(22), X(17))
+    # --- 8. Footer small print. ---
+    f_foot = load_font(SANS, 8)
+    T(mx, y + 6,
+      "THE WORLD IN ONE DAY · Compiled from reports dated Sunday 6 December "
+      "2026 · Every item happened, or was first reported, on the day · "
+      "One page, as the day stood.", f_foot, GREY)
 
-    # Rail minis: Ukraine, Gambia, AI — art on top, text below.
-    rail = [("ukraine", 190, 0.52), ("gambia", 190, 0.5), ("ai", 230, 0.4)]
-    ry = y
-    for key, ph, focus in rail:
-        ph = X(ph)
-        story = STORIES[key]
-        panel(draw, rail_x, ry, rail_w, ph, story[2], story[1])
-        img = crop_to(art[key], 244 / 78, focus=focus).resize((X(244), X(78)), Image.LANCZOS)
-        page.paste(img, (rail_x + X(12), ry + X(12)))
-        text_block(draw, rail_x + X(12), ry + X(96), rail_w - X(24), story,
-                   f_kick, f_head_s, f_body_s, X(17), X(13))
-        ry += ph + X(10)
-    main_bottom = max(ir_y + ir_h, ry - X(10))
-
-    # --- ALSO ON SUNDAY: the three text stories in columns. ---
-    y = main_bottom + X(12)
-    draw.line([(mx, y), (PAGE_W - mx, y)], fill=NAVY, width=X(3))
-    y += X(8)
-    draw.text((mx, y), "ALSO ON SUNDAY", font=load_font(SANS_BOLD, 13), fill=NAVY)
-    y += X(20)
-    col_w = (PAGE_W - 2 * mx - 2 * X(16)) // 3
-    for i, key in enumerate(["schumer", "eisenkot", "baidoa"]):
-        text_block(draw, mx + i * (col_w + X(16)), y, col_w, STORIES[key],
-                   f_kick, load_font(SANS_BOLD, 12), load_font(SANS, 10), X(14), X(12))
-
-    # --- Downscale the 2x render to final size for crisp edges. ---
+    # --- Downscale the 2x render for crisp edges. ---
     page = page.resize((OUT_W, OUT_H), Image.LANCZOS)
-    page = page.filter(ImageFilter.UnsharpMask(radius=1.1, percent=55, threshold=2))
-
+    page = page.filter(ImageFilter.UnsharpMask(radius=1.1, percent=55,
+                                               threshold=2))
     page.save(OUT_PATH)
     size = os.path.getsize(OUT_PATH)
-    if size > 1_000_000:  # stay safely under the 1 MiB cap
+    if size > 1_000_000:
         page.quantize(colors=256, method=Image.MEDIANCUT).save(OUT_PATH)
         size = os.path.getsize(OUT_PATH)
     print(OUT_PATH, page.size, size, "bytes")
